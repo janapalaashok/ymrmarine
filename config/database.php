@@ -97,4 +97,4 @@ function cms_db(): PDO
 
     return $connection;
 }
-}
+
