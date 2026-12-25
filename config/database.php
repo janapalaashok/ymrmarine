@@ -1,8 +1,8 @@
 <?php
+
 /**
- * YMR Marine - Cloud SQL Database Configuration
- *
- * Cloud Run + Google Cloud SQL (MySQL)
+ * YMR Marine - Unified Website Database Configuration
+ * Supports Local XAMPP and Google Cloud SQL.
  */
 
 define('DB_HOST', getenv('YMR_DB_HOST') ?: '/cloudsql/ymr-sms:asia-south1:ymrmarine');
@@ -10,7 +10,13 @@ define('DB_USER', getenv('YMR_DB_USER') ?: 'ymrmarine');
 define('DB_PASS', getenv('YMR_DB_PASS') ?: '');
 define('DB_NAME', getenv('YMR_DB_NAME') ?: 'ymrmarine');
 define('DB_CHARSET', 'utf8mb4');
+define('LOCAL_DEV', getenv('YMR_LOCAL_DEV') === '1');
 
+define('CMS_DATABASE_NAME', DB_NAME);
+
+/**
+ * Primary website database connection.
+ */
 function getDB(): PDO
 {
     static $pdo = null;
@@ -19,42 +25,39 @@ function getDB(): PDO
         return $pdo;
     }
 
-    // Check required environment variables
-    if (empty(DB_HOST)) {
-        die('Database configuration error: YMR_DB_HOST is not set.');
+    if (empty(DB_HOST) || empty(DB_USER) || empty(DB_NAME)) {
+        throw new RuntimeException(
+            'Database configuration is incomplete.'
+        );
     }
 
-    if (empty(DB_USER)) {
-        die('Database configuration error: YMR_DB_USER is not set.');
+    if (!LOCAL_DEV && empty(DB_PASS)) {
+        throw new RuntimeException(
+            'Database credentials are not configured.'
+        );
     }
 
-    if (empty(DB_PASS)) {
-        die('Database configuration error: YMR_DB_PASS is not set.');
+    if (LOCAL_DEV) {
+
+        // Local XAMPP connection
+        $dsn = 'mysql:host=' . DB_HOST .
+            ';port=3306' .
+            ';dbname=' . DB_NAME .
+            ';charset=' . DB_CHARSET;
+
+    } else {
+
+        // Google Cloud SQL connection
+        $dsn = 'mysql:unix_socket=' . DB_HOST .
+            ';dbname=' . DB_NAME .
+            ';charset=' . DB_CHARSET;
     }
-
-    if (empty(DB_NAME)) {
-        die('Database configuration error: YMR_DB_NAME is not set.');
-    }
-
-    /*
-     * Cloud Run connects to Cloud SQL through the Unix socket:
-     *
-     * /cloudsql/PROJECT_ID:REGION:INSTANCE_NAME
-     *
-     * Example:
-     * /cloudsql/ymr-sms:asia-south1:ymrmarine
-     */
-   $socketPath = DB_HOST;
-
-    $dsn = 'mysql:unix_socket=' . $socketPath .
-           ';dbname=' . DB_NAME .
-           ';charset=' . DB_CHARSET;
 
     $options = [
-        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_EMULATE_PREPARES   => false,
-        PDO::ATTR_PERSISTENT         => false,
+        PDO::ATTR_EMULATE_PREPARES => false,
+        PDO::ATTR_PERSISTENT => false,
     ];
 
     try {
@@ -68,14 +71,30 @@ function getDB(): PDO
         return $pdo;
 
     } catch (PDOException $e) {
-    error_log('Cloud SQL connection failed: ' . $e->getMessage());
+        error_log('YMR database connection failed: ' . $e->getMessage());
 
-    die(
-        '<div style="font-family:Arial;padding:40px;">
-            <h2>Database Connection Failed</h2>
-            <p><strong>Actual Error:</strong></p>
-            <pre>' . htmlspecialchars($e->getMessage()) . '</pre>
-        </div>'
-    );
+        throw new RuntimeException(
+            'The database connection could not be established.'
+        );
+    }
+}
+
+/**
+ * CMS compatibility function.
+ */
+function cms_db(): PDO
+{
+    static $connection = null;
+
+    if ($connection !== null) {
+        return $connection;
+    }
+
+    $pdo = getDB();
+    $pdo->exec("SET time_zone = '+05:30'");
+
+    $connection = $pdo;
+
+    return $connection;
 }
 }
