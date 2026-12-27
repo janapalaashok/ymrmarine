@@ -25,7 +25,7 @@ $carousel = count($heroStories) > 1;
                 <div class="wrap news-slide-layout">
                     <div class="news-slide-copy">
                         <p class="news-hero-label"><span></span> WHAT'S NEW AT YMR</p>
-                        <p class="news-story-meta"><?= nr_h($category) ?> <span>·</span> <?= $usingHomepagePreviews ? 'Illustrative preview' : nr_h(nr_date($story)) ?></p>
+                        <p class="news-story-meta"><?= nr_h($category) ?><?php if (!$usingHomepagePreviews): ?> <span>·</span> <?= nr_h(nr_date($story)) ?><?php endif; ?></p>
                         <h2><?= nr_h($story['title']) ?></h2>
                         <p class="news-story-summary"><?= nr_h($story['summary']) ?></p>
                         <a class="button button-primary news-story-link" href="<?= nr_h($baseUrl . $destination) ?>"><?= $usingHomepagePreviews ? 'Read more' : 'Read full story' ?> <span aria-hidden="true">↗</span></a>
