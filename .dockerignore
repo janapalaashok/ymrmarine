@@ -9,3 +9,10 @@
 .vscode
 *.log
 YSMS/vendor
+
+# Android app project and CI (not part of the web server image)
+mobile
+.github
+
+# Older copy of the website, kept in the repo for reference only
+website-v2
