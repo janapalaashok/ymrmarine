@@ -25,9 +25,6 @@ $yrEscape = static fn($value): string => htmlspecialchars((string)$value, ENT_QU
         <figure>
           <blockquote>“<?= nl2br($yrEscape($yrQuote)) ?>”</blockquote>
           <figcaption>
-            <svg width="44" height="38" viewBox="0 0 48 38" fill="none" stroke="var(--ys-cyan,#008bac)" stroke-width="2.3" stroke-linecap="round" aria-hidden="true">
-              <path d="M3 29C12 28 9 5 26 5Q37 5 40 16Q30 8 25 16C19 26 35 30 45 24M5 33C21 31 28 38 44 31M11 27Q16 12 23 10M16 28Q19 26 19 21"/>
-            </svg>
             <div><strong><?= $yrEscape(trim((string)$yrRow['author_name']) ?: 'Client') ?></strong><?= $yrEscape($yrRow['author_role']) ?></div>
           </figcaption>
         </figure>
